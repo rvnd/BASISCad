@@ -6,6 +6,13 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (!process.argv.includes('--headed')) {
+  console.error(
+    'This runner uses visible Chrome tabs. Use npm run test:e2e for headless checks, or explicitly add --headed for a visible run.',
+  );
+  process.exit(1);
+}
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const installedBrowse = join(homedir(), '.browse/bin/browse');
 const browse = process.env.BROWSE_BIN || (existsSync(installedBrowse) ? installedBrowse : 'browse');

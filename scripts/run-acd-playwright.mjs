@@ -5,6 +5,13 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 
+if (!process.argv.includes('--headed')) {
+  console.error(
+    'This runner opens visible Chrome windows. Use npm run test:e2e for headless checks, or explicitly add --headed for a visible run.',
+  );
+  process.exit(1);
+}
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 // Reuse the socket implementation bundled with the installed Playwright runner.

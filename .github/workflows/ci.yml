@@ -71,11 +71,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload browser test failures
-        if: failure()
+      - name: Upload browser report and traces
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-failures
+          name: playwright-results
           path: |
             playwright-report/
             test-results/

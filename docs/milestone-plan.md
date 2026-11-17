@@ -2,7 +2,7 @@
 
 Source: the repository’s GitHub milestone issues. Complete each milestone’s acceptance checks with unit tests and browser interaction before advancing.
 
-Milestones 0–14 are implemented and validated; physical tablet verification is deferred at the user’s request. Local validation: `npm run test:e2e:local`.
+Milestones 0–14 are implemented and validated; physical tablet verification is deferred at the user’s request. Automated browser validation: headless `npm run test:e2e`, using CI when the agent's local browser launch is blocked. See `docs/local-playwright.md`.
 
 ## Milestone 6 — Hole snapping with green rings
 

@@ -19,6 +19,10 @@
 - **Editing polish:** native cases cover accessible list selection, keyboard
   steps, locks, exact undo, untouched precision and cancellation. Local trusted
   input also verified movement, 22.5° rotation, deletion and input protection.
+- **Hole alignment:** real purple 1x11 girder/grey 1x2 brace and L-brace cases
+  require coaxial bores and fixed targets. Local website cases verify a fitting
+  screw, exact undo, and a drag that holds its snap height, releases outside the
+  snap range and snaps back. Geometry dimensions remain unchanged.
 
 ## Local 100-item measurement
 
@@ -36,13 +40,15 @@ or performance on other devices or pixel densities. Stock mesh creation in the
 
 ## Gates and limits
 
-The suite now contains 239 unit tests and 53 Chromium cases. CI checks formatting,
+The suite now contains 246 unit tests and 56 Chromium cases. CI checks formatting,
 types, lint, units, build, browser behavior and the geometry benchmark before
 deploying that run's artifact. JSON performance measurements and print proofs are
 retained as CI artifacts. See [CI runs](https://github.com/rvnd/BASISCad/actions).
 
-Local Chromium validation now runs through `npm run test:e2e:acd`, including
-refresh, actual downloads, printing and gravity. See `docs/local-playwright.md`
-for the isolated browser and CDP compatibility adapter. Gravity acceptance and
+Automated Chromium validation uses headless `npm run test:e2e`, including refresh,
+actual downloads, printing and gravity. This agent's macOS sandbox blocks native
+headless launches, so the full browser gate runs in CI. The visible adapters now
+require `--headed` and a user request. See `docs/local-playwright.md` for details.
+Gravity acceptance and
 its active-design performance limits are recorded in `docs/gravity.md`. Physical
 tablet testing, wind, weights and ball acceptance remain pending.

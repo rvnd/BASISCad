@@ -53,7 +53,7 @@ npm run build    # typecheck + production build into dist/
 npm run preview  # serve the production build locally
 npm test         # unit tests (Vitest)
 npx playwright install chromium # first time only
-npm run test:e2e # browser smoke tests (Playwright)
+npm run test:e2e # headless browser tests (Playwright)
 npm run typecheck
 npm run lint
 ```
@@ -61,7 +61,7 @@ npm run lint
 ## Validate changes
 
 Vitest covers application logic and Three.js geometry in `src/**/*.test.ts`.
-Playwright runs Chromium smoke tests in `e2e/*.spec.ts`, starting Vite automatically.
+Playwright runs headless Chromium tests in `e2e/*.spec.ts`, starting Vite automatically.
 Typechecking includes the browser tests and their configuration.
 
 ```sh
@@ -74,22 +74,21 @@ npm run test:watch     # unit tests while editing
 
 To use installed Google Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm run validate`.
 Run browser tests from a terminal that permits browser processes to launch;
-restricted agent environments may block both Chromium and Chrome. CI uses bundled Chromium on Linux.
-For local tests in an agent sandbox, use an installed and paired
-[browse](https://www.npmjs.com/package/@opencode/browse) extension in an open Chrome profile:
+restricted agent environments may block both Chromium and Chrome. CI runs the full
+suite headlessly on Linux and retains its report, screenshots and failure traces.
+Use CI when local browser launches are blocked. Automated checks preserve the
+user's desktop; visible browser runs require an explicit request.
+
+For a requested visible check, the Agent Conductor and paired
+[browse](https://www.npmjs.com/package/@opencode/browse) runners require `--headed`:
 
 ```sh
-npm run test:e2e:local
-npm run test:e2e:local -- --grep 'snaps within 2 mm'
+npm run test:e2e:acd -- --headed e2e/connections.spec.ts
+npm run test:e2e:local -- --headed --grep 'snaps within 2 mm'
 ```
 
-This runs the same Playwright suite through the local browser relay, with one worker,
-a temporary loopback origin, and a fresh tab for each test. It resets storage only for
-that test origin. Background frame captures keep Chrome's animation frames progressing.
-Relay tabs use Chrome's native viewport and pixel ratio to keep pointer coordinates
-consistent during frame capture; browser tests calculate positions from the canvas bounds.
-The launcher uses `~/.browse/bin/browse` when installed there; set `BROWSE_BIN` for another
-installation. This mode needs no change to the agent's sandbox permissions.
+These adapters use visible windows or tabs and run serially. See
+[local browser validation](docs/local-playwright.md) for their isolation and transport details.
 
 Browser failures save screenshots and traces in `test-results/` and an HTML report in
 `playwright-report/`; open the report with `npx playwright show-report`.

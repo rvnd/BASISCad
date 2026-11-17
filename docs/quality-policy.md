@@ -22,6 +22,11 @@ failure traces and classify application, assertion, and browser transport faults
 Each rerun must test a specific explanation. Compare saved data exactly; mask
 unrelated controls and justify tolerances when comparing rendered images.
 
+Automated Chromium checks run headlessly and retain screenshots and failure
+traces for inspection. Use headless CI when the agent's local browser launch is
+blocked. Run visible browser checks only when the user requests them; preserve
+their desktop and existing browser tabs.
+
 Publish the production artifact only after checks for the same commit pass.
 
 ## Performance
