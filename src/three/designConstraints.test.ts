@@ -76,6 +76,16 @@ describe('design constraints', () => {
     expect(next.position.y).toBe(0);
   });
 
+  it('rejects a snap height that would overlap stock after moving horizontally', () => {
+    const fixed = piece('fixed');
+    const moving = piece('moving', 0, 10);
+    const next = dragPiece(moving, { x: 0.5, y: 0, z: 0 }, [fixed], geometry, 10);
+    expect(next.position.x).toBeCloseTo(0.5);
+    expect(next.position.y).toBe(10);
+    expect(canPlace(next, [fixed], geometry)).toBe(true);
+    expect(moving.position).toEqual({ x: 0, y: 10, z: 0 });
+  });
+
   it('rests on the actual support height rather than rounding to a drag step', () => {
     const thin = new THREE.BoxGeometry(10, 3.175, 10).translate(0, 3.175 / 2, 0);
     const lookup = () => thin;

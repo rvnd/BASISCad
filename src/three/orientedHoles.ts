@@ -133,6 +133,7 @@ export function snapToWorldHole(
 ): HoleSnapResult {
   const offset = new THREE.Vector3(proposed.x - piece.position.x, 0, proposed.z - piece.position.z);
   let best: THREE.Vector3 | null = null;
+  let bestHeight: number | undefined;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const moving of holes) {
     if (moving.pieceId !== piece.id) continue;
@@ -148,6 +149,11 @@ export function snapToWorldHole(
       )
         continue;
       best = correction;
+      // Horizontal and tilted bores constrain height even after their Y offset reaches zero.
+      bestHeight =
+        Math.abs(moving.axis.y) < 1 - EPS
+          ? Math.max(0, piece.position.y + correction.y)
+          : undefined;
       bestDistance = distance;
     }
   }
@@ -155,7 +161,7 @@ export function snapToWorldHole(
   return {
     x: proposed.x + best.x,
     z: proposed.z + best.z,
-    ...(Math.abs(best.y) > EPS ? { y: Math.max(0, piece.position.y + best.y) } : {}),
+    ...(bestHeight !== undefined ? { y: bestHeight } : {}),
     snapped: true,
   };
 }

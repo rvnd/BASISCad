@@ -12,6 +12,7 @@ import {
   worldHolesForPiece,
 } from './orientedHoles';
 import { pieceMatrix, pieceQuaternion } from './pieceTransforms';
+import { canPlace, dragPiece } from './designConstraints';
 
 const catalog = parseLibraryHoles(
   JSON.parse(readFileSync(new URL('../../public/library/holes.json', import.meta.url), 'utf8')),
@@ -119,6 +120,53 @@ describe('oriented holes', () => {
     expect(
       snapToWorldHole(a, { x: 0, z: 0 }, [...holes.slice(0, 6), ...perpendicular]).snapped,
     ).toBe(false);
+    geometry.dispose();
+  });
+
+  it('keeps a horizontal bore snap height when the same drag also changes X/Z', () => {
+    const { geometry, sizeMm, library } = load('girder-1x6');
+    const moving = {
+      ...createPlacedPiece('moving', library.id, 0, sizeMm),
+      position: { x: -1.6, y: 10, z: 0 },
+      rotation: { x: 90, y: 0, z: 0 },
+    };
+    const target = { ...moving, id: 'target', position: { x: 0, y: 10.8, z: 5 } };
+    const holes = [
+      ...worldHolesForPiece(moving, library, geometry),
+      ...worldHolesForPiece(target, library, geometry),
+    ];
+    const snap = snapToWorldHole(moving, { x: -0.8, z: 0 }, holes);
+    expect(snap.snapped).toBe(true);
+    const moved = dragPiece(
+      moving,
+      { x: snap.x, y: snap.y!, z: snap.z },
+      [moving, target],
+      () => geometry,
+      moving.position.y,
+    );
+    expect(moved.position.x).toBeCloseTo(0, 8);
+    expect(moved.position.y).toBeCloseTo(10.8, 8);
+    expect(canPlace(moved, [target], () => geometry)).toBe(true);
+    const bore = worldHolesForPiece(moved, library, geometry)[0]!;
+    const offset = holes[6]!.center.clone().sub(bore.center);
+    expect(offset.addScaledVector(bore.axis, -offset.dot(bore.axis)).length()).toBeLessThan(1e-5);
+    expect(moving.position).toEqual({ x: -1.6, y: 10, z: 0 });
+    geometry.dispose();
+  });
+
+  it('keeps the constrained height in a snap after horizontal bores are already coaxial', () => {
+    const { geometry, sizeMm, library } = load('girder-1x6');
+    const moving = {
+      ...createPlacedPiece('moving', library.id, 0, sizeMm),
+      position: { x: 0, y: 10.8, z: 0 },
+      rotation: { x: 90, y: 0, z: 0 },
+    };
+    const target = { ...moving, id: 'target', position: { x: 0, y: 10.8, z: 5 } };
+    const holes = [
+      ...worldHolesForPiece(moving, library, geometry),
+      ...worldHolesForPiece(target, library, geometry),
+    ];
+    expect(snapToWorldHole(moving, { x: 0, z: 0.5 }, holes).y).toBeCloseTo(10.8);
     geometry.dispose();
   });
 

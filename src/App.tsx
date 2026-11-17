@@ -764,7 +764,7 @@ export default function App() {
               { x, y: y ?? piece.position.y, z },
               previous,
               geometryLookup(libraryByIdRef.current),
-              dragBaseHeights.current.get(placedId) ?? piece.position.y,
+              y ?? dragBaseHeights.current.get(placedId) ?? piece.position.y,
             );
             return moved === piece
               ? previous

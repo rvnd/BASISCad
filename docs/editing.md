@@ -23,3 +23,16 @@ invalid text restores the current value. Coordinates display up to six decimal
 places. Focusing and leaving a field preserves the exact stored value, including
 older arbitrary angles. Typed angles round to 22.5°; step controls rotate by
 22.5° relative to the current orientation.
+
+## Joining an upright to a brace
+
+Choose **Connect**, pick the upright's hole, then the brace's vertical hole.
+Connect adjusts position and base height so the bore axes coincide. For an
+upright next to a brace resting on stacked girders, start with the upright's
+lowest hole; keeping both parts at the same base height does not align their holes.
+Choose **Yes** to add the screw and nut. Undo restores the whole connection in one step.
+
+The 2 mm drag snap range identifies nearby holes. A completed Connect action uses
+precise alignment and keeps the target fixed. Drag snaps apply valid height
+corrections and hold that height while the bores align. Moving away releases the
+snap; floor and stock collision constraints remain in force.

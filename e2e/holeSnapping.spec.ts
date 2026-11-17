@@ -1,7 +1,7 @@
 import { appUrl, expect, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
-async function prepareStack(page: Page, upright = false) {
+async function prepareStack(page: Page, upright = false, targetHeight = 0) {
   await page.goto(appUrl);
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Design name').fill('Snapping Test');
@@ -20,7 +20,7 @@ async function prepareStack(page: Page, upright = false) {
     for (const [label, value] of [
       ['X in mm', '0'],
       ['Z in mm', height === 0 ? '0' : '20'],
-      ['Y · height in mm', String(upright ? 0 : height)],
+      ['Y · height in mm', String(upright ? (height === 0 ? targetHeight : 0) : height)],
     ] as const) {
       await panel.getByLabel(label).fill(value);
       await panel.getByLabel(label).press('Enter');
@@ -77,6 +77,45 @@ test('snaps upright girders and keeps their horizontal-hole rings live', async (
   });
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(() => movingPosition(page)).toEqual({ x: 0, z: 20 });
+});
+
+test('keeps the horizontal-hole snap height throughout a drag, with exact undo', async ({
+  page,
+}) => {
+  const { screenPoint } = await prepareStack(page, true, 0.8);
+  const panel = page.getByRole('region', { name: 'Move and rotate' });
+  await panel.getByLabel('X in mm').fill('-1.6');
+  await panel.getByLabel('X in mm').press('Enter');
+  const draft = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('basiscad.recovery.v1')!).placed);
+  const before = await draft();
+  const start = screenPoint(-1.6, 21.5);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  try {
+    const end = screenPoint(-0.8, 6);
+    await page.mouse.move(end.x, end.y);
+    await expect.poll(async () => Math.abs((await draft())[1].position.x)).toBeLessThan(0.001);
+    const snapped = (await draft())[1].position;
+    expect(snapped.y).toBeCloseTo(0.8, 6);
+    const next = screenPoint(-0.8, 5.8);
+    await page.mouse.move(next.x, next.y);
+    await expect.poll(async () => (await draft())[1].position.z).toBeLessThan(snapped.z - 0.1);
+    expect((await draft())[1].position.y).toBeCloseTo(0.8, 6);
+    await expect(page.getByLabel('Aligned holes', { exact: true })).toHaveText('6 aligned holes');
+    const outside = screenPoint(4, 5.8);
+    await page.mouse.move(outside.x, outside.y);
+    await expect.poll(async () => (await draft())[1].position.x).toBeGreaterThan(3);
+    expect((await draft())[1].position.y).toBeCloseTo(0, 6);
+    await page.mouse.move(next.x, next.y);
+    await expect.poll(async () => Math.abs((await draft())[1].position.x)).toBeLessThan(0.001);
+    expect((await draft())[1].position.y).toBeCloseTo(0.8, 6);
+  } finally {
+    await page.mouse.up();
+  }
+  await page.getByRole('button', { name: 'Not now', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect.poll(draft).toEqual(before);
 });
 
 async function movingPosition(page: Page): Promise<{ x: number; z: number }> {

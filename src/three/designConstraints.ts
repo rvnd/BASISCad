@@ -181,8 +181,13 @@ export function dragPiece(
       }
     }
   }
-  if (distance <= COLLISION_EPS_MM && desired.y !== piece.position.y) {
-    const height = { ...current, position: { ...current.position, y: Math.max(0, desired.y) } };
+  // A horizontal-bore snap can change height and X/Z in the same pointer update.
+  // Apply its height after reaching the destination, while retaining collision checks.
+  if (
+    desired.y !== piece.position.y &&
+    Math.hypot(current.position.x - target.x, current.position.z - target.z) <= COLLISION_EPS_MM
+  ) {
+    const height = { ...current, position: { ...current.position, y: target.y } };
     if (canPlace(height, others, geometry)) current = height;
   }
   return samePose(current, piece) ? piece : current;
