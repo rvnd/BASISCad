@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { appUrl, expect, test } from './fixtures';
-import { hingeDesign } from './connectionSetup';
+import { braceDesign, hingeDesign } from './connectionSetup';
+import { designHoles, worldHole } from '../src/three/connectionHoles';
+import { canPlace, geometryLookup } from '../src/three/designConstraints';
 
 async function start(page: Page) {
   await page.goto(appUrl);
@@ -44,6 +46,66 @@ async function top(page: Page) {
   await page.getByRole('menuitem', { name: 'Top', exact: true }).click();
   for (let i = 0; i < 4; i++)
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+}
+
+for (const height of [0, 12.7]) {
+  test(`joins the purple upright to the grey brace exactly from a ${height} mm base height`, async ({
+    page,
+  }, testInfo) => {
+    const fixture = braceDesign(height);
+    await page.goto(appUrl);
+    await page.evaluate(
+      (placed) =>
+        localStorage.setItem(
+          'basiscad.recovery.v1',
+          JSON.stringify({
+            id: 'brace-design',
+            name: 'Brace Joint',
+            updatedAt: Date.now(),
+            placed,
+          }),
+        ),
+      fixture.placed,
+    );
+    await page.reload();
+    await page.getByRole('button', { name: 'Restore Design', exact: true }).click();
+    await expect(page.locator('.library-status-ready')).toHaveCount(17);
+    await page.getByRole('button', { name: /Camera view:/ }).click();
+    await page.getByRole('menuitem', { name: 'Front', exact: true }).click();
+    for (let index = 0; index < 6; index++)
+      await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    const before = await draft(page);
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await marker(page, 4, fixture.bottom.holeIndex + 1).click();
+    await marker(page, 3, 1).click();
+    await expect(page.getByRole('dialog', { name: 'Add screw and nut?' })).toBeVisible();
+    const aligned = await draft(page);
+    expect(aligned.slice(0, 3)).toEqual(before.slice(0, 3));
+    expect(aligned[3].position.y).toBeCloseTo(12.1918, 3);
+    const holes = designHoles(aligned, fixture.library);
+    const a = worldHole(holes, fixture.bottom)!;
+    const b = worldHole(holes, { pieceId: 'brace', holeIndex: 0 })!;
+    const offset = b.center.clone().sub(a.center);
+    expect(Math.abs(a.axis.dot(b.axis))).toBeCloseTo(1, 8);
+    expect(offset.addScaledVector(a.axis, -offset.dot(a.axis)).length()).toBeLessThan(1e-5);
+    for (const piece of aligned)
+      expect(canPlace(piece, aligned, geometryLookup(fixture.library))).toBe(true);
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect.poll(async () => (await draft(page)).length).toBe(5);
+    const joined = await draft(page);
+    expect(joined.slice(0, 4)).toEqual(aligned);
+    expect(joined[4].fastener.holes).toEqual(
+      expect.arrayContaining([fixture.bottom, { pieceId: 'brace', holeIndex: 0 }]),
+    );
+    await testInfo.attach('upright-brace-joint', {
+      body: await page.locator('.viewport canvas').screenshot(),
+      contentType: 'image/png',
+    });
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => draft(page)).toEqual(before);
+    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    await expect.poll(() => draft(page)).toEqual(joined);
+  });
 }
 
 test('connects picked holes, adds a paired screw with Yes, and undoes the whole action', async ({

@@ -26,19 +26,19 @@ const catalog = parseLibraryHoles(
   JSON.parse(readFileSync(new URL('../../public/library/holes.json', import.meta.url), 'utf8')),
 );
 const library = new Map(
-  SPEC_PIECES.filter((piece) => piece.id === 'girder-1x6' || piece.id === 'girder-1x4').map(
-    (piece) => {
-      const bytes = readFileSync(new URL(`../../public/library/${piece.id}.stl`, import.meta.url));
-      const loaded = parsePieceGeometry(new Uint8Array(bytes).buffer, `${piece.id}.stl`, {
-        assumeZUp: true,
-      });
-      registerGeometry(piece.id, loaded.geometry);
-      return [
-        piece.id,
-        { ...piece, geometryId: piece.id, sizeMm: loaded.sizeMm, holes: catalog[piece.id] },
-      ] as const;
-    },
-  ),
+  SPEC_PIECES.filter((piece) =>
+    ['girder-1x6', 'girder-1x4', 'girder-1x11', 'brace-l', 'brace-1x2'].includes(piece.id),
+  ).map((piece) => {
+    const bytes = readFileSync(new URL(`../../public/library/${piece.id}.stl`, import.meta.url));
+    const loaded = parsePieceGeometry(new Uint8Array(bytes).buffer, `${piece.id}.stl`, {
+      assumeZUp: true,
+    });
+    registerGeometry(piece.id, loaded.geometry);
+    return [
+      piece.id,
+      { ...piece, geometryId: piece.id, sizeMm: loaded.sizeMm, holes: catalog[piece.id] },
+    ] as const;
+  }),
 );
 const geometry = geometryLookup(library);
 const piece = (id: string, x = 0, y = 0, z = 0): PlacedPiece => ({
@@ -54,6 +54,46 @@ const clear = (placed: readonly PlacedPiece[]) => {
 };
 
 describe('pick two holes to connect', () => {
+  it.each(
+    ['brace-l', 'brace-1x2'].flatMap((braceId) => [0, 12.7].map((height) => ({ braceId, height }))),
+  )('aligns an upright with $braceId from a $height mm base height', ({ braceId, height }) => {
+    const brace: PlacedPiece = {
+      ...piece('brace', 0, 6.35),
+      libraryId: braceId,
+      locked: true,
+    };
+    const target = worldHole(designHoles([brace], library), ref(brace.id, 0))!;
+    const upright: PlacedPiece = {
+      ...piece('upright'),
+      libraryId: 'girder-1x11',
+      position:
+        braceId === 'brace-l'
+          ? { x: Math.min(target.entry.x, target.exit.x), y: height, z: 0.45 }
+          : { x: 0.45, y: height, z: Math.max(target.entry.z, target.exit.z) },
+      rotation: braceId === 'brace-l' ? { x: 0, y: 0, z: 90 } : { x: 90, y: 90, z: 0 },
+    };
+    const originalPosition = { ...upright.position };
+    const before = [brace, upright];
+    const uprightHoles = designHoles(before, library)
+      .filter((hole) => hole.pieceId === upright.id)
+      .sort((a, b) => a.center.y - b.center.y);
+    const bottom = ref(upright.id, uprightHoles[0]!.holeIndex);
+    const result = connectPieces(before, library, [bottom], [ref(brace.id, 0)], camera)!;
+    expect(result).not.toBeNull();
+    expect(result.placed[0]).toBe(brace);
+    clear(result.placed);
+    const nextHoles = designHoles(result.placed, library);
+    for (const index of braceId === 'brace-l' ? [0, 1] : [0]) {
+      const a = worldHole(nextHoles, ref(upright.id, uprightHoles[index]!.holeIndex))!;
+      const b = worldHole(nextHoles, ref(brace.id, index))!;
+      const offset = b.center.clone().sub(a.center);
+      expect(Math.abs(a.axis.dot(b.axis))).toBeCloseTo(1, 8);
+      expect(offset.addScaledVector(a.axis, -offset.dot(a.axis)).length()).toBeLessThan(1e-5);
+    }
+    expect(result.placed[1]!.position.y).toBeCloseTo(12.1918, 3);
+    expect(upright.position).toEqual(originalPosition);
+  });
+
   it.each([
     { x: 90, y: 0, z: 0 },
     { x: 0, y: 0, z: 90 },

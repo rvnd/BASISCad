@@ -119,10 +119,10 @@ export function worldHolesForPiece(
   });
 }
 
-export function holesAlign(a: WorldHole, b: WorldHole): boolean {
+export function holesAlign(a: WorldHole, b: WorldHole, toleranceMm = HOLE_TOLERANCE_MM): boolean {
   if (a.pieceId === b.pieceId || Math.abs(a.axis.dot(b.axis)) < 1 - EPS) return false;
   const delta = b.center.clone().sub(a.center);
-  return delta.addScaledVector(a.axis, -delta.dot(a.axis)).length() <= HOLE_TOLERANCE_MM + EPS;
+  return delta.addScaledVector(a.axis, -delta.dot(a.axis)).length() <= toleranceMm + EPS;
 }
 
 /** Translate to coaxial holes; a small height correction supports horizontal and tilted bores. */

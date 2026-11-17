@@ -34,6 +34,9 @@ export const DEFAULT_CONNECTION_OPTIONS: ConnectionOptions = {
   moveAssembly: false,
 };
 
+// The 2 mm snap range finds candidates; a completed connection must be coaxial.
+const CONNECTION_ALIGNMENT_EPS_MM = 0.00002;
+
 export interface ConnectionResult {
   placed: readonly PlacedPiece[];
   movingId: string;
@@ -93,7 +96,7 @@ export function connectPieces(
     const nextHoles = designHoles(candidate, library);
     const a = worldHole(nextHoles, moving),
       b = worldHole(nextHoles, target);
-    if (!a || !b || !holesAlign(a, b)) return null;
+    if (!a || !b || !holesAlign(a, b, CONNECTION_ALIGNMENT_EPS_MM)) return null;
     if (oldUnits.length) {
       const fastened = fastenStack(candidate, library, target, oldUnits[0]!.id, false, true);
       if (
@@ -243,8 +246,15 @@ export function connectPieces(
   for (const a of first)
     for (const b of second) {
       if (a.pieceId === b.pieceId) continue;
-      // A shared marker can be picked twice to fasten an already aligned neighbouring bore.
-      if (holeStack(holes, a).some((hole) => sameHole(hole, b))) {
+      // Preserve an exact neighbouring connection; nearby bores still need their pose corrected.
+      const aHole = worldHole(holes, a),
+        bHole = worldHole(holes, b);
+      if (
+        aHole &&
+        bHole &&
+        holesAlign(aHole, bHole, CONNECTION_ALIGNMENT_EPS_MM) &&
+        holeStack(holes, a).some((hole) => sameHole(hole, b))
+      ) {
         const result = finish(placed, new Set(), a, b);
         if (result) return result;
       }

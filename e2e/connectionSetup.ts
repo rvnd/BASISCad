@@ -69,3 +69,59 @@ export function jointDesign(fixed = false, cross = false): readonly PlacedPiece[
       ? swingPiece(initial, 'arm', 90, library)
       : initial;
 }
+
+/** Two stacked girders, a short grey brace and the purple upright from a classroom joint. */
+export function braceDesign(height: number) {
+  const catalog = parseLibraryHoles(
+    JSON.parse(readFileSync(new URL('../public/library/holes.json', import.meta.url), 'utf8')),
+  );
+  const library = new Map(
+    ['girder-1x4', 'girder-1x6', 'brace-1x2', 'girder-1x11'].map((id) => {
+      const bytes = readFileSync(new URL(`../public/library/${id}.stl`, import.meta.url));
+      const loaded = parsePieceGeometry(new Uint8Array(bytes).buffer, `${id}.stl`, {
+        assumeZUp: true,
+      });
+      registerGeometry(id, loaded.geometry);
+      return [
+        id,
+        {
+          ...SPEC_PIECES.find((piece) => piece.id === id)!,
+          geometryId: id,
+          sizeMm: loaded.sizeMm,
+          holes: catalog[id],
+        },
+      ] as const;
+    }),
+  );
+  const placed: PlacedPiece[] = [
+    {
+      id: 'base',
+      libraryId: 'girder-1x4',
+      position: { x: -50.8, y: 0, z: -9.2706 },
+      rotation: { x: 0, y: 0, z: 0 },
+    },
+    {
+      id: 'beam',
+      libraryId: 'girder-1x6',
+      position: { x: -25.4, y: 3.175, z: -9.2706 },
+      rotation: { x: 0, y: 0, z: 0 },
+    },
+    {
+      id: 'brace',
+      libraryId: 'brace-1x2',
+      position: { x: 0, y: 6.35, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      locked: true,
+    },
+    {
+      id: 'upright',
+      libraryId: 'girder-1x11',
+      position: { x: 0.45, y: height, z: 15.697 },
+      rotation: { x: 90, y: 90, z: 0 },
+    },
+  ];
+  const bottom = designHoles(placed, library)
+    .filter((hole) => hole.pieceId === 'upright')
+    .sort((a, b) => a.center.y - b.center.y)[0]!;
+  return { placed, library, bottom: { pieceId: bottom.pieceId, holeIndex: bottom.holeIndex } };
+}
