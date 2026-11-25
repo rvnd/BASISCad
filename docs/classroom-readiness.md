@@ -28,15 +28,18 @@ print layout. Browser workload tests exercise 2, 20, 50 and 100 items and check
 that repeated add/remove cycles release their WebGL buffers. Timings depend on
 the computer and browser.
 
-These checks describe the digital model. They do not establish load capacity,
-material strength, friction, screw tightness or construction safety. Gravity,
-wind, weights and ping pong ball simulation are pending; the app currently
-provides no result for those physics milestones.
+Gravity models falling, support, sliding, and tipping under adjustable
+acceleration. The engine checks run the published backup and verify that its
+screw positions and rigid assembly stay aligned and its project data stays
+intact. Material strength, load capacity, and construction safety require
+physical testing. Wind, weights, and ping pong ball tests are future milestones.
+See [gravity testing](gravity.md).
 
 ## Devices and recovery
 
 Desktop and emulated touch interactions are tested. Physical tablet testing is
 deferred. On a shared device, export before changing browser profiles or clearing
-browser data. If storage is full, the app reports the failed save; exporting the
-live design remains available. Invalid mesh and backup files leave the open
-design intact. Pending imports are discarded when a different project opens.
+browser data. When browser storage is full or blocked, the app reports failed
+saves and the live design can still be edited and exported. Invalid mesh and
+backup files leave the open design intact. Pending imports are discarded when a
+different project opens.

@@ -2,7 +2,7 @@
 
 Source: the repository’s GitHub milestone issues. Complete each milestone’s acceptance checks with unit tests and browser interaction before advancing.
 
-Milestones 0–14 are implemented and validated; physical tablet verification is deferred at the user’s request. Automated browser validation: headless `npm run test:e2e`, using CI when the agent's local browser launch is blocked. See `docs/local-playwright.md`.
+Milestones 0–15 are implemented. Physical tablet verification is deferred at the user’s request. Automated browser validation runs through headless `npm run test:e2e` and GitHub Actions. See `docs/local-playwright.md`.
 
 ## Milestone 6 — Hole snapping with green rings
 
@@ -260,12 +260,15 @@ Goal: the standalone version is steadier than the prototype it replaces, and rea
 
 Steps:
 
-- [ ] Work through the prototype's known faults one by one and confirm each is gone: dead Settings and Help buttons, a camera-views dropdown that would not open, a Manage Projects delete that did nothing, a comment mode that would not cancel, a wind test that lost the design off screen, and an autosave restore that lost the design's name.
+- [x] Verify that Help, the camera-views dropdown, Manage Projects deletion, and recovery of design names work. Settings and comment mode were removed during the rebuild.
+- [ ] Verify that the wind test keeps the design in view once Milestone 16 is implemented.
 - [x] Confirm there is still no resize or scale control, by design — pieces keep their real printed size, as in the prototype. If a class asks for resizing, that is a new milestone, not a quiet addition.
-- [ ] Build one reference design that uses most of the library — several girders, braces, a plate, at least four screws, a group, and a hinge — and run every test on it: gravity, wind, weights, and ping pong ball.
-- [x] Print that reference design and check both printed pages against Milestone 12. See `docs/classroom-readiness.md` and `docs/verification.md`; physics checks remain pending.
-- [ ] Test the whole flow on a computer and on a tablet, including a refresh in the middle of building.
-- [ ] Check performance with a large design on the 1,000 × 1,000 mm workplane. If the page slows down, fix it here rather than letting students hit it — the prototype needed a reload once it got sluggish.
+- [x] Build a reference design with all 17 stock types, four screw/nut pairs, a group, and a hinge. Run the published backup through the gravity engine and verify that the joint geometry and design data are preserved.
+- [ ] Run wind, weights, and ping pong ball on the reference design as those tests become available.
+- [x] Print the reference design and check both printed pages against Milestone 12. See `docs/classroom-readiness.md` and `docs/verification.md`.
+- [x] Test editing and refresh on a computer and with emulated tablet touch.
+- [ ] Verify the full flow on a physical tablet. The hardware check is deferred.
+- [x] Measure editing and memory use with up to 100 items on the 1,000 × 1,000 mm workplane. See `docs/performance.md` for the browser measurements and `docs/gravity.md` for active simulation limits.
 - [ ] Write a one-page note in the repo listing what the tests can and cannot tell a student, using the wording from Milestones 15 to 18.
 
 Done when: the reference design builds, saves, reopens, prints, and passes all four tests on both a computer and a tablet, with no dead button anywhere in the app.

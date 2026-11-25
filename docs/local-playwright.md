@@ -16,10 +16,25 @@ Screenshots, attachments and failure traces are retained in the HTML report and
 the browser report even when tests pass, allowing visual inspection without
 opening browser windows on the user's desktop.
 
-This agent's macOS process sandbox rejects Chromium's Mach port registration,
-including headless launches. When that happens, use the CI runner. A browser that
-never launches is an environment failure; do not retry through visible Chrome
-without a user request.
+Some macOS agent sessions deny Chromium's Mach port registration. Use the
+Linux CI runner when a local browser launch is blocked.
+
+## Headless checks on GitHub
+
+Push a commit to a `ci/` branch on the project's GitHub repository to run the
+same Linux checks as a pull request. Use a distinct branch name for each
+change and match the run to the commit you want to verify.
+
+```sh
+git push origin HEAD:refs/heads/ci/verify-ui
+gh run list --workflow ci.yml --branch ci/verify-ui --commit "$(git rev-parse HEAD)"
+gh run watch <run-id> --exit-status
+```
+
+The workflow runs the full headless Chromium suite, including downloads and
+print checks. Pages builds deploy from `main`. To investigate a failure, use
+`gh run view <run-id> --log-failed` and download the `playwright-results`
+artifact with `gh run download <run-id> --name playwright-results`.
 
 ## Requested visible checks
 

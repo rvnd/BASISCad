@@ -90,3 +90,37 @@ test('a first-time user follows the guide to build, join and save two pieces, th
     )
     .toEqual(saved[0].placed);
 });
+
+test('the editor and backup export work when browser storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Browser storage is blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.goto(appUrl);
+  await page.getByRole('dialog', { name: 'New Design' }).getByLabel('Design name').fill('Bridge');
+  await page.getByRole('button', { name: 'Start Design' }).click();
+  const guide = page.getByRole('region', { name: 'First-use guide' });
+  await guide.getByRole('button', { name: 'Skip guide' }).click();
+  await expect(guide).toHaveCount(0);
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: '1x6 Girder' })
+    .getByRole('button', { name: 'Place', exact: true })
+    .click();
+  await expect(
+    page.getByRole('region', { name: 'Move and rotate' }).getByLabel('X in mm'),
+  ).toBeVisible();
+
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Save Design', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not save this design');
+  await menu.click();
+  const download = process.env.PLAYWRIGHT_RELAY_URL ? null : page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Export Backup', exact: true }).click();
+  if (download) expect((await download).suggestedFilename()).toBe('Bridge.basiscad.json');
+  await expect(page.locator('.header-status')).toHaveText('Backup exported');
+});

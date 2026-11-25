@@ -6,10 +6,9 @@ standalone rebuild of the ChatGPT Sites prototype at
 anywhere a static site can be hosted.
 
 Students build structures from a fixed library of 17 reusable pieces
-(girders, braces, plates), join them with #6-32 screws, and test their
-designs under gravity, wind, weights, and a ping pong ball. No accounts,
-no backend, no server code: designs save in the browser on the device
-being used.
+(girders, braces, plates), join them with #6-32 screws, and run gravity tests.
+Designs save in the browser on the device being used. Wind, weights, and ping
+pong ball tests are planned.
 
 Live site: **https://rvnd.github.io/BASISCad/**
 
@@ -36,18 +35,16 @@ From the prototype, frozen for the whole build (see
   `noUncheckedIndexedAccess`) — catches geometry mistakes at compile time
 - [React](https://react.dev/) 19 — UI shell and panels
 - [Three.js](https://threejs.org/) — 3D rendering (WebGL)
+- Rapier 3D — gravity tests in a WebAssembly worker
 - [Vitest](https://vitest.dev/) — unit tests
 - [oxlint](https://oxc.rs/) (the Vite template's linter) + Prettier
-
-Later milestones add `manifold-3d` (geometry booleans) and Rapier
-(physics), both as lazily-loaded WebAssembly — see the milestone plan.
 
 ## Run it
 
 Requires Node.js 24 (`nvm use` reads `.nvmrc`).
 
 ```sh
-npm install
+npm ci
 npm run dev      # dev server with hot reload
 npm run build    # typecheck + production build into dist/
 npm run preview  # serve the production build locally
@@ -74,10 +71,9 @@ npm run test:watch     # unit tests while editing
 
 To use installed Google Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm run validate`.
 Run browser tests from a terminal that permits browser processes to launch;
-restricted agent environments may block both Chromium and Chrome. CI runs the full
-suite headlessly on Linux and retains its report, screenshots and failure traces.
-Use CI when local browser launches are blocked. Automated checks preserve the
-user's desktop; visible browser runs require an explicit request.
+restricted agent environments may block both Chromium and Chrome. Push to a
+`ci/` branch to run the full suite headlessly on Linux and collect the report,
+screenshots and failure traces. See [headless checks on GitHub](docs/local-playwright.md#headless-checks-on-github).
 
 For a requested visible check, the Agent Conductor and paired
 [browse](https://www.npmjs.com/package/@opencode/browse) runners require `--headed`:
@@ -96,12 +92,10 @@ Vendored geometry inputs and generated output are excluded from formatting.
 
 ## Deploy
 
-Every push to `main` deploys automatically via
-`.github/workflows/deploy.yml` to GitHub Pages. The repo must be public
-(GitHub Pages on the free plan) with Pages source set to "GitHub Actions"
-in Settings → Pages. The app is served from the `/BASISCad/` base path
-(`vite.config.ts`); keep the two in sync. Pull requests run the same
-checks plus a build via `.github/workflows/ci.yml`, but do not deploy.
+`.github/workflows/ci.yml` validates pull requests and pushes to `main` or `ci/` branches.
+After a successful run on `main`, the workflow deploys that run's build to
+GitHub Pages. Set the Pages source to "GitHub Actions" in Settings → Pages.
+The deployed URL uses the `/BASISCad/` base path from `vite.config.ts`.
 
 ## Project structure
 
@@ -149,7 +143,7 @@ without rewrites:
 
 ## Milestones
 
-Milestones 0–14 are implemented. Milestone 6 uses the library's 3D bore
+Milestones 0–15 are implemented. Milestone 6 uses the library's 3D bore
 metadata for snapping at any orientation, including upright girders and
 brace arms. It measures the actual wall around each hole, updates green
 rings on every aligned hole, and supports the 2 mm tolerance, Snap holes
@@ -196,6 +190,12 @@ Milestone 14 adds six touch-only axis hold controls on tablet-sized screens.
 A second finger moves or rotates the selected piece on that axis, with
 collision checks and one-step Undo/Redo. Physical tablet verification is
 deferred at the user’s request; actual two-touch browser emulation is tested.
+
+Milestone 15 adds **Tests → Gravity** with Moon, Mars, and Earth presets,
+adjustable gravity, Pause, Resume, and an exact reset. Fixed screwed joints
+move together, single-screw joints can hinge, and simulation poses are
+temporary. The test models falling, support, sliding, and tipping. See the
+[gravity model and assumptions](docs/gravity.md).
 
 The build follows the milestone plan in
 [`docs/milestone-plan.md`](docs/milestone-plan.md)

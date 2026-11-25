@@ -33,7 +33,7 @@ Use two-space indentation, LF endings, and a final newline. Prettier uses single
 
 ## Testing Guidelines
 
-Place Vitest tests beside modules as `<module>.test.ts`, using descriptive `describe` and `it` blocks. Cover geometry boundaries, rotation, snapping, and persistence behavior when changing them. Add Playwright cases in `e2e/*.spec.ts` for user flows. No numeric coverage threshold is configured. CI requires typechecking, linting, unit tests, and a production build; run browser tests locally for interaction changes.
+Place Vitest tests beside modules as `<module>.test.ts`, using descriptive `describe` and `it` blocks. Cover geometry boundaries, rotation, snapping, and persistence behavior when changing them. Add Playwright cases in `e2e/*.spec.ts` for user flows. No numeric coverage threshold is configured. CI runs typechecking, linting, unit tests, a production build, and headless Chromium. Run browser tests for interaction changes and use a `ci/` branch when Chromium cannot launch locally. See [headless checks on GitHub](docs/local-playwright.md#headless-checks-on-github).
 
 ## Commit & Pull Request Guidelines
 

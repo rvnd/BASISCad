@@ -1,12 +1,14 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GravityWorld, gravityComponents, initializeGravity } from './gravityWorld';
 import { prepareGravityInput } from './gravityInput';
 import { gravityCollisionModel, COLLIDER_CELL_MM } from './gravityColliders';
-import { loadFixtureLibrary, classroomDesign } from '../../scripts/designFixtures';
-import type { GravityInput } from '../app/gravity';
+import { loadFixtureLibrary } from '../../scripts/designFixtures';
+import type { GravityFrame, GravityInput } from '../app/gravity';
 import { GRAVITY_STEP_SECONDS } from '../app/gravity';
+import { parseBackup } from '../app/projectBackup';
 import { registerGeometry } from './libraryGeometry';
 import { fastenStack } from './fastening';
 import type { PlacedPiece } from '../app/design';
@@ -255,9 +257,9 @@ describe('gravity', () => {
     ];
     expect(new Set(gravityComponents(input).values()).size).toBe(1);
   });
-  it('runs the real screwed group and hinge with fasteners attached and original data intact', () => {
+  it('runs the published classroom backup with fasteners attached and original data intact', () => {
     const library = loadFixtureLibrary();
-    const placed = classroomDesign(library);
+    const { placed } = parseBackup(readFileSync('public/examples/classroom.basiscad.json', 'utf8'));
     const saved = JSON.stringify(placed);
     const input = prepareGravityInput(placed, library, 9.81);
     const sim = new GravityWorld(input);
@@ -266,19 +268,22 @@ describe('gravity', () => {
       expect(sim.summary.bodies).toBe(20);
       const start = sim.frame();
       const end = sim.step(240);
-      const distance = (frame: typeof start, a: string, b: string) => {
-        const i = input.pieces.findIndex((p) => p.id === a) * 7,
-          j = input.pieces.findIndex((p) => p.id === b) * 7;
-        return Math.hypot(...[0, 1, 2].map((k) => frame.poses[i + k]! - frame.poses[j + k]!));
+      const pose = (frame: GravityFrame, id: string) => {
+        const offset = input.pieces.findIndex((piece) => piece.id === id) * 7;
+        return new THREE.Matrix4().compose(
+          new THREE.Vector3().fromArray(frame.poses, offset),
+          new THREE.Quaternion().fromArray(frame.poses, offset + 3),
+          new THREE.Vector3(1, 1, 1),
+        );
       };
-      expect(distance(end, 'group-stock-0', 'group-screw-0')).toBeCloseTo(
-        distance(start, 'group-stock-0', 'group-screw-0'),
-        3,
-      );
-      expect(distance(end, 'group-stock-0', 'group-stock-3')).toBeCloseTo(
-        distance(start, 'group-stock-0', 'group-stock-3'),
-        3,
-      );
+      const attachments = input.connections.map(({ id, pieces }) => [id, pieces[0]!] as const);
+      expect(attachments).toHaveLength(4);
+      attachments.push(['group-stock-3', 'group-stock-0']);
+      for (const [id, anchor] of attachments) {
+        const before = pose(start, anchor).invert().multiply(pose(start, id));
+        const after = pose(end, anchor).invert().multiply(pose(end, id));
+        after.elements.forEach((value, i) => expect(value).toBeCloseTo(before.elements[i]!, 3));
+      }
       expect(JSON.stringify(placed)).toBe(saved);
       expect(end.poses.every(Number.isFinite)).toBe(true);
     } finally {

@@ -23,6 +23,13 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+// The browser can throw while resolving localStorage itself, before any method runs.
+export const browserStorage: StorageLike = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -107,17 +114,21 @@ function repairLegacyIds(document: DesignDocument): DesignDocument {
   return repaired ? { ...document, placed } : document;
 }
 
+function loadSavedDesigns(storage: StorageLike): readonly DesignDocument[] {
+  const raw = storage.getItem(SAVED_DESIGNS_STORAGE_KEY);
+  if (raw === null) return [];
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  return Array.isArray(value) ? value.filter(isDesignDocument).map(repairLegacyIds) : [];
+}
+
 export function readSavedDesigns(storage: StorageLike): readonly DesignDocument[] {
   try {
-    const raw = storage.getItem(SAVED_DESIGNS_STORAGE_KEY);
-    if (raw === null) {
-      return [];
-    }
-    const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value)) {
-      return [];
-    }
-    return value.filter(isDesignDocument).map(repairLegacyIds);
+    return loadSavedDesigns(storage);
   } catch {
     return [];
   }
@@ -127,14 +138,14 @@ export function saveDesign(
   storage: StorageLike,
   design: DesignDocument,
 ): readonly DesignDocument[] {
-  const designs = readSavedDesigns(storage).filter((saved) => saved.id !== design.id);
+  const designs = loadSavedDesigns(storage).filter((saved) => saved.id !== design.id);
   const next = [...designs, design].sort((a, b) => b.updatedAt - a.updatedAt);
   storage.setItem(SAVED_DESIGNS_STORAGE_KEY, JSON.stringify(next));
   return next;
 }
 
 export function deleteSavedDesign(storage: StorageLike, id: string): readonly DesignDocument[] {
-  const next = readSavedDesigns(storage).filter((design) => design.id !== id);
+  const next = loadSavedDesigns(storage).filter((design) => design.id !== id);
   storage.setItem(SAVED_DESIGNS_STORAGE_KEY, JSON.stringify(next));
   return next;
 }

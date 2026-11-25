@@ -84,6 +84,24 @@ describe('local design storage', () => {
     expect(readRecoveryDraft(storage)).toBeNull();
   });
 
+  it('keeps saved designs when the saved list cannot be read during a write', () => {
+    const storage = new MemoryStorage();
+    saveDesign(storage, design);
+    const readBlocked: StorageLike = {
+      getItem() {
+        throw new Error('Could not read saved designs');
+      },
+      setItem: (key, value) => storage.setItem(key, value),
+      removeItem: (key) => storage.removeItem(key),
+    };
+
+    expect(() => saveDesign(readBlocked, { ...design, id: 'new' })).toThrow(
+      'Could not read saved designs',
+    );
+    expect(() => deleteSavedDesign(readBlocked, 'new')).toThrow('Could not read saved designs');
+    expect(readSavedDesigns(storage)).toEqual([design]);
+  });
+
   it('retains custom mesh assets in saved designs and recovery comparisons', () => {
     const storage = new MemoryStorage();
     const asset = {

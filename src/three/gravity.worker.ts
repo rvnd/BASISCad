@@ -3,6 +3,7 @@ import { GRAVITY_MAX_SECONDS, GRAVITY_STEP_SECONDS } from '../app/gravity';
 import type { GravityRequest, GravityResponse } from '../app/gravity';
 
 let simulation: GravityWorld | undefined;
+let acceleration: number;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running = false,
   waiting = false,
@@ -65,8 +66,10 @@ self.onmessage = async (event: MessageEvent<GravityRequest>) => {
     if (request.type === 'start') {
       stop();
       simulation?.dispose();
+      simulation = undefined;
+      acceleration = request.input.acceleration;
       await initializeGravity();
-      simulation = new GravityWorld(request.input);
+      simulation = new GravityWorld({ ...request.input, acceleration });
       post({ type: 'ready', summary: simulation.summary });
       publish('frame');
       resume();
@@ -74,8 +77,10 @@ self.onmessage = async (event: MessageEvent<GravityRequest>) => {
       stop();
       publish('paused');
     } else if (request.type === 'resume') resume();
-    else if (request.type === 'gravity') simulation?.setGravity(request.acceleration);
-    else waiting = false;
+    else if (request.type === 'gravity') {
+      acceleration = request.acceleration;
+      simulation?.setGravity(acceleration);
+    } else waiting = false;
   } catch (error) {
     stop();
     post({

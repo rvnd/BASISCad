@@ -172,9 +172,7 @@ export default function GravityControls({
       <p className="panel-note">
         Elapsed time is simulated time. Large active designs can play more slowly.
       </p>
-      <p className="panel-note">
-        Bending and breaking are not simulated; breaking loads are not calibrated.
-      </p>
+      <p className="panel-note">Bending and breaking are outside the scope of this test.</p>
       <details>
         <summary>Assumptions and limits</summary>
         <p className="panel-note">
@@ -184,8 +182,8 @@ export default function GravityControls({
           catches falling pieces.
         </p>
         <p className="panel-note">
-          Shows support and motion. Does not predict bending or breaking. Breaking loads are not
-          calibrated for these printed parts.
+          Published filament strength figures use 100% infill test pieces. Breaking loads at{' '}
+          {MATERIAL_INFILL_PERCENT}% infill require separate calibration.
         </p>
       </details>
     </section>

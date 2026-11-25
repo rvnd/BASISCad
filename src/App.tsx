@@ -59,6 +59,7 @@ import { centerDesign, createPlacedPiece, removePlaced, setPiecesPosition } from
 import type { PositionMm, SelectionMode } from './app/design';
 import { canRedo, canUndo, createDesignHistory, reduceDesignHistory } from './app/designHistory';
 import {
+  browserStorage,
   clearRecoveryDraft,
   deleteSavedDesign,
   readRecoveryDraft,
@@ -99,8 +100,8 @@ function readInitialProjectState(): {
   recovery: DesignDocument | null;
   dialog: ProjectDialogMode;
 } {
-  const saved = readSavedDesigns(window.localStorage);
-  const recovery = readRecoveryDraft(window.localStorage);
+  const saved = readSavedDesigns(browserStorage);
+  const recovery = readRecoveryDraft(browserStorage);
   const needsRecovery = recovery !== null && !recoveryMatchesSavedDesign(recovery, saved);
   return {
     saved,
@@ -132,12 +133,12 @@ function readInitialProjectState(): {
  * recovery, and undo/redo history above this component.
  */
 export default function App() {
-  const [initialGuideSeen] = useState(() => readGuideSeen(window.localStorage));
+  const [initialGuideSeen] = useState(() => readGuideSeen(browserStorage));
   const guideSeenRef = useRef(initialGuideSeen);
   const [guideOpen, setGuideOpen] = useState(false);
   const closeGuide = useCallback(() => {
     guideSeenRef.current = true;
-    markGuideSeen(window.localStorage);
+    markGuideSeen(browserStorage);
     setGuideOpen(false);
   }, []);
   const viewportRef = useRef<ViewportHandle | null>(null);
@@ -395,7 +396,7 @@ export default function App() {
       return;
     }
     try {
-      writeRecoveryDraft(window.localStorage, { ...currentDocument, updatedAt: Date.now() });
+      writeRecoveryDraft(browserStorage, { ...currentDocument, updatedAt: Date.now() });
     } catch {
       queueMicrotask(() => setStorageError('Could not save the recovery copy in this browser.'));
     }
@@ -568,7 +569,7 @@ export default function App() {
       setGravityOpen(false);
       cancelConnection();
       if (mode === 'open' || mode === 'manage') {
-        setSavedDesigns(readSavedDesigns(window.localStorage));
+        setSavedDesigns(readSavedDesigns(browserStorage));
       }
       setDialogMode(mode);
     },
@@ -581,7 +582,6 @@ export default function App() {
     setImportError(null);
     setGuideOpen(!guideSeenRef.current);
     idlePlacedRef.current = [];
-    clearRecoveryDraft(window.localStorage);
     setRecoveryDraft(null);
     setImportedPieces([]);
     setImportedAssets([]);
@@ -654,7 +654,7 @@ export default function App() {
       return;
     }
     try {
-      const saved = persistDesign(window.localStorage, {
+      const saved = persistDesign(browserStorage, {
         ...currentDocument,
         updatedAt: Date.now(),
       });
@@ -668,7 +668,7 @@ export default function App() {
 
   const removeSavedDesign = useCallback((id: string) => {
     try {
-      setSavedDesigns(deleteSavedDesign(window.localStorage, id));
+      setSavedDesigns(deleteSavedDesign(browserStorage, id));
       setStorageError(null);
     } catch {
       setStorageError('Could not delete that saved project.');
@@ -680,7 +680,11 @@ export default function App() {
   }, [recoveryDraft, openSavedDesign]);
 
   const discardRecovery = useCallback(() => {
-    clearRecoveryDraft(window.localStorage);
+    try {
+      clearRecoveryDraft(browserStorage);
+    } catch {
+      setStorageError('Could not discard the recovery copy in this browser.');
+    }
     setRecoveryDraft(null);
     setDialogMode('new');
     setStartupDialog(true);

@@ -1,13 +1,12 @@
 name: CI
 
-# Runs on every pull request and every push to main: formatting, typecheck,
-# lint, unit tests, production build, and Chromium browser tests. Deployment only
-# runs on main, so a PR that breaks the build is caught here first.
+# Validate pull requests, main, and dedicated CI branches with the same checks.
+# GitHub Pages deploys verified builds from main.
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
   workflow_dispatch:
 
 concurrency:

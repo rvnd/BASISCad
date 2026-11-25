@@ -40,10 +40,11 @@ or performance on other devices or pixel densities. Stock mesh creation in the
 
 ## Gates and limits
 
-The suite now contains 246 unit tests and 56 Chromium cases. CI checks formatting,
-types, lint, units, build, browser behavior and the geometry benchmark before
-deploying that run's artifact. JSON performance measurements and print proofs are
-retained as CI artifacts. See [CI runs](https://github.com/rvnd/BASISCad/actions).
+The November 17 deployment passed 246 unit tests and 56 Chromium cases. CI
+checks formatting, types, lint, unit tests, the production build, browser behavior,
+and geometry and gravity benchmarks before deploying that run's artifact. CI
+retains JSON performance measurements and print proofs.
+[November 17 CI and deployment](https://github.com/rvnd/BASISCad/actions/runs/44196005172)
 
 Automated Chromium validation uses headless `npm run test:e2e`, including refresh,
 actual downloads, printing and gravity. This agent's macOS sandbox blocks native
